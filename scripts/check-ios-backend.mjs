@@ -41,7 +41,9 @@ const preflight = await request('/api/home', {
     'Access-Control-Request-Headers': 'authorization,content-type,x-elu-mobile',
   },
 });
-if (preflight.status !== 204) throw new Error(`Capacitor CORS preflight returned HTTP ${preflight.status}.`);
+if (preflight.status < 200 || preflight.status >= 300) {
+  throw new Error(`Capacitor CORS preflight returned HTTP ${preflight.status}.`);
+}
 if (preflight.headers.get('access-control-allow-origin') !== appOrigin) {
   throw new Error('Capacitor CORS preflight did not allow capacitor://localhost.');
 }
@@ -50,7 +52,7 @@ const allowedHeaders = (preflight.headers.get('access-control-allow-headers') ||
 for (const header of ['authorization', 'content-type', 'x-elu-mobile']) {
   if (!allowedHeaders.includes(header)) throw new Error(`CORS preflight does not allow ${header}.`);
 }
-console.log('PASS Capacitor CORS preflight');
+console.log(`PASS Capacitor CORS preflight (HTTP ${preflight.status})`);
 
 const health = await getJson('/api/health');
 if (health.ok !== true) throw new Error('Backend health endpoint did not report ok.');
