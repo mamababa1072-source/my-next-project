@@ -59,7 +59,7 @@ let revision = 0;
 let initialized = false;
 let initPromise = null;
 let writeQueue = Promise.resolve();
-let readyPromise = Promise.resolve();
+let fileQueue = Promise.resolve();
 
 async function supabaseRpc(fn, body = {}, { quiet = false } = {}) {
   const s = supabaseSettings();
@@ -141,7 +141,7 @@ function loadJsonFile() {
 
 function persistJson() {
   const snapshot = JSON.stringify(state);
-  writeQueue = writeQueue.then(() => {
+  fileQueue = fileQueue.then(() => {
     try {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       const tmp = `${DB_FILE}.${process.pid}.tmp`;
@@ -151,13 +151,13 @@ function persistJson() {
       console.error('[db] persist failed:', err.message);
     }
   });
-  return writeQueue;
+  return fileQueue;
 }
 
 /**
  * Must be awaited during server bootstrap before serving requests.
  * In Supabase mode all persistent state is loaded from normalized Supabase tables.
- * Existing JSON data is intentionally NOT auto-copied over Supabase data; use scripts/migrate-store-to-supabase.mjs
+ * Existing JSON data is intentionally NOT auto-copied over Supabase data; use scripts/import-store-to-supabase.mjs
  * to merge data/store.json into Supabase safely.
  */
 export async function initDb({ force = false } = {}) {
