@@ -29,6 +29,8 @@ jobs:
       - run: npm run build
       - run: npm run typecheck
       - run: npx cap sync ios
+      - name: Verify production API and Capacitor CORS
+        run: node scripts/check-ios-backend.mjs
       - name: Discover Xcode project and scheme
         run: |
           xcodebuild -list -json -project ios/App/App.xcodeproj | tee "$RUNNER_TEMP/xcode-list.json"

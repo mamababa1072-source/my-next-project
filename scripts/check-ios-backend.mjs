@@ -1,0 +1,75 @@
+const apiBaseUrl = process.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL must be set.');
+
+const appOrigin = 'capacitor://localhost';
+const requestHeaders = {
+  Origin: appOrigin,
+  'X-ELU-Mobile': '1',
+};
+
+async function request(path, options = {}) {
+  try {
+    return await fetch(`${apiBaseUrl}${path}`, {
+      ...options,
+      signal: AbortSignal.timeout(20_000),
+    });
+  } catch (error) {
+    const reason = error?.cause?.code || error?.message || String(error);
+    throw new Error(`${options.method || 'GET'} ${path} could not reach the production API (${reason}).`);
+  }
+}
+
+async function getJson(path) {
+  const response = await request(path, {
+    headers: requestHeaders,
+  });
+  if (!response.ok) throw new Error(`GET ${path} returned HTTP ${response.status}.`);
+  if (response.headers.get('access-control-allow-origin') !== appOrigin) {
+    throw new Error(`GET ${path} did not allow the Capacitor app origin.`);
+  }
+  if (response.headers.get('access-control-allow-credentials') !== 'true') {
+    throw new Error(`GET ${path} did not allow credentialed app requests.`);
+  }
+  return response.json();
+}
+
+const preflight = await request('/api/home', {
+  method: 'OPTIONS',
+  headers: {
+    Origin: appOrigin,
+    'Access-Control-Request-Method': 'GET',
+    'Access-Control-Request-Headers': 'authorization,content-type,x-elu-mobile',
+  },
+});
+if (preflight.status !== 204) throw new Error(`Capacitor CORS preflight returned HTTP ${preflight.status}.`);
+if (preflight.headers.get('access-control-allow-origin') !== appOrigin) {
+  throw new Error('Capacitor CORS preflight did not allow capacitor://localhost.');
+}
+const allowedHeaders = (preflight.headers.get('access-control-allow-headers') || '')
+  .toLowerCase().split(',').map((header) => header.trim());
+for (const header of ['authorization', 'content-type', 'x-elu-mobile']) {
+  if (!allowedHeaders.includes(header)) throw new Error(`CORS preflight does not allow ${header}.`);
+}
+console.log('PASS Capacitor CORS preflight');
+
+const health = await getJson('/api/health');
+if (health.ok !== true) throw new Error('Backend health endpoint did not report ok.');
+console.log('PASS production API health');
+
+const config = await getJson('/api/config');
+if (!Array.isArray(config.categories)) throw new Error('Store config did not return categories.');
+console.log(`PASS store config (${config.categories.length} categories)`);
+
+const home = await getJson('/api/home');
+for (const key of ['categories', 'featured', 'bestsellers', 'offers', 'android']) {
+  if (!Array.isArray(home[key])) throw new Error(`Home payload field "${key}" is not an array.`);
+}
+console.log(`PASS home payload (${home.categories.length} categories)`);
+
+const categories = await getJson('/api/categories');
+if (!Array.isArray(categories.categories)) throw new Error('Categories endpoint returned an invalid payload.');
+console.log(`PASS categories endpoint (${categories.categories.length} categories)`);
+
+const products = await getJson('/api/products?limit=1');
+if (!Array.isArray(products.items)) throw new Error('Products endpoint returned an invalid payload.');
+console.log(`PASS products endpoint (${products.items.length} product sample)`);
