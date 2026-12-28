@@ -9,7 +9,8 @@ orders, accounts, coupons, reviews, payments, and admin changes remain shared.
 
 ## Local Android build
 
-Requirements: Node 24, JDK 17, Android SDK 36. Capacitor CLI 9 requires Node 24 or newer.
+Requirements: Node 24, JDK 21, Android SDK 36. Capacitor CLI 9 requires Node 24 or newer, and
+Capacitor Android 9 compiles with Java 21.
 
 ```bash
 npm ci
