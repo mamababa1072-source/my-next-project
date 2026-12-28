@@ -41,11 +41,13 @@ The workflow never writes secret values to logs.
 ## iOS project — unsigned only
 
 The iOS workflow validates the simulator target, builds an iOS device app with code signing disabled,
-and packages it as `ELU-XEE-STORE-IPA-UNSIGNED`. This IPA is only a build artifact: it has no
-distribution signature or provisioning profile and cannot be installed on an iPhone. The iOS build
-does not load certificates, provisioning profiles, or GitHub signing secrets and does not invoke a
-signing/export step. Use Node 24 for the iOS workflow because the Capacitor CLI 9 toolchain requires
-it. The full Xcode project remains available at `ios/App/App.xcodeproj` for signing later in Xcode.
+and packages it as `ELU-XEE-STORE.ipa` in the `ELU-XEE-STORE-IPA` artifact. The workflow runs on
+GitHub's `macos-latest` runner and checks that the bundle ID is `com.eluxee.store`, the executable and
+compiled assets exist, and no code signature or provisioning profile was added. This IPA has no
+distribution signature and cannot be installed on an iPhone until you sign it. The iOS build does not
+load certificates, provisioning profiles, or GitHub signing secrets and does not invoke a signing or
+export step. Use Node 24 because Capacitor CLI 9 requires it. The full Xcode project remains at
+`ios/App/App.xcodeproj` for your later signing in Xcode or E-Sign.
 
 ## GitHub Actions
 
@@ -54,8 +56,8 @@ it. The full Xcode project remains available at `ios/App/App.xcodeproj` for sign
 
 The Android workflow installs dependencies, builds the web app, synchronizes Capacitor, builds the
 Debug APK, and uploads `android/app/build/outputs/apk/debug/app-debug.apk` as the
-`ELU-XEE-STORE-APK` artifact. The iOS workflow validates the Xcode project and uploads an unsigned
-IPA for inspection only; it performs no app signing.
+`ELU-XEE-STORE-APK` artifact. The iOS workflow builds and validates the unsigned iPhone app and
+uploads the correctly structured IPA as `ELU-XEE-STORE-IPA`; it performs no app signing.
 
 ## Native settings
 
