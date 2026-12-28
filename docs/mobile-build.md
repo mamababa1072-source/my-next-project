@@ -38,46 +38,14 @@ Create or obtain an Android keystore, then configure the GitHub Actions secrets:
 
 The workflow never writes secret values to logs.
 
-## iOS project
-
-The complete Xcode project is in `ios/App/App.xcodeproj`. Configure signing in Xcode or through
-GitHub Actions secrets:
-
-| Secret | Purpose |
-| --- | --- |
-| `IOS_P12_BASE64` | Base64-encoded distribution `.p12` certificate |
-| `IOS_P12_PASSWORD` | `.p12` certificate password |
-| `IOS_PROVISIONING_PROFILE_BASE64` | Base64-encoded distribution provisioning profile |
-| `IOS_PROVISIONING_PROFILE_NAME` | Provisioning profile name |
-| `IOS_TEAM_ID` | Apple Developer Team ID |
+## iOS project — unsigned only
 
 The iOS workflow validates the simulator target, builds an iOS device app with code signing disabled,
 and packages it as `ELU-XEE-STORE-IPA-UNSIGNED`. This IPA is only a build artifact: it has no
-distribution signature or provisioning profile and cannot be installed on a device. A separate
-signed App Store IPA is generated only when all signing secrets are configured. Use Node 24 for the
-iOS workflow because the Capacitor CLI 9 toolchain requires it.
-
-### Obtaining Apple signing assets
-
-1. Enroll in the Apple Developer Program and create an explicit App ID for `com.eluxee.store`.
-2. In Certificates, Identifiers & Profiles, create an Apple Distribution certificate and export its
-   private key as a password-protected `.p12`.
-3. Create an App Store provisioning profile for that App ID and distribution certificate, then
-   download the `.mobileprovision` profile. The workflow exports for App Store distribution.
-4. Base64-encode both files without line breaks. On macOS:
-
-   ```bash
-   base64 -i distribution.p12 | tr -d '\n'
-   base64 -i profile.mobileprovision | tr -d '\n'
-   ```
-
-5. In GitHub, open **Settings → Secrets and variables → Actions → New repository secret** and add
-   `IOS_P12_BASE64`, `IOS_P12_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`,
-   `IOS_PROVISIONING_PROFILE_NAME`, and `IOS_TEAM_ID`. Do not paste these values into issues,
-   workflow files, or logs.
-6. Run **Actions → iOS → Run workflow** on `appjet`. The `ELU-XEE-STORE-IPA` artifact is signed for
-   App Store distribution; it should be installed through TestFlight/App Store processing, not by
-   treating the unsigned IPA as installable.
+distribution signature or provisioning profile and cannot be installed on an iPhone. The iOS build
+does not load certificates, provisioning profiles, or GitHub signing secrets and does not invoke a
+signing/export step. Use Node 24 for the iOS workflow because the Capacitor CLI 9 toolchain requires
+it. The full Xcode project remains available at `ios/App/App.xcodeproj` for signing later in Xcode.
 
 ## GitHub Actions
 
@@ -87,7 +55,7 @@ iOS workflow because the Capacitor CLI 9 toolchain requires it.
 The Android workflow installs dependencies, builds the web app, synchronizes Capacitor, builds the
 Debug APK, and uploads `android/app/build/outputs/apk/debug/app-debug.apk` as the
 `ELU-XEE-STORE-APK` artifact. The iOS workflow validates the Xcode project and uploads an unsigned
-IPA for inspection; it additionally creates a signed IPA when Apple signing assets are configured.
+IPA for inspection only; it performs no app signing.
 
 ## Native settings
 
