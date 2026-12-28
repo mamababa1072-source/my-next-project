@@ -260,7 +260,7 @@ router.post('/auth/logout', wrap(async (req, res) => {
 
 router.get('/auth/me', wrap(async (req, res) => {
   if (!req.user) return res.json({ user: null });
-  res.json({ user: publicUser(req.user), notifications_unread: listNotifications(req.user.id).filter((n) => !n.read_at).length });
+  res.json({ user: publicUser(req.user), notifications_unread: listNotifications(req.user.id).unread });
 }));
 
 router.patch('/auth/me', requireAuth, wrap(async (req, res) => {
@@ -300,7 +300,8 @@ router.get('/me/orders/:code', requireAuth, wrap(async (req, res) => {
 }));
 
 router.get('/me/notifications', requireAuth, wrap(async (req, res) => {
-  res.json({ notifications: listNotifications(req.user.id) });
+  const { items, unread } = listNotifications(req.user.id);
+  res.json({ notifications: items, unread });
 }));
 
 router.post('/me/notifications/read', requireAuth, wrap(async (req, res) => {
