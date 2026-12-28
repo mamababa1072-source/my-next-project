@@ -104,9 +104,9 @@ function Dashboard({ onJump }: { onJump: (tab: string) => void }) {
         </div>
         <div className="glass rounded-2xl p-5">
           <h3 className="font-display font-bold text-[#F5D76E] mb-3">Top products</h3>
-          {(stats.topProducts || []).length === 0 ? <p className="text-sm text-[#a8a291]">No paid orders yet.</p> : (
+          {(stats.top_products || []).length === 0 ? <p className="text-sm text-[#a8a291]">No paid orders yet.</p> : (
             <div className="space-y-2">
-              {(stats.topProducts || []).map((p: any) => (
+              {(stats.top_products || []).map((p: any) => (
                 <div key={p.product_id} className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-[#e9e4d4] truncate">{p.name_i18n?.en || p.slug}</span>
                   <span className="text-[#F5D76E] shrink-0">{p.units} × · {money(p.revenue_cents)}</span>
@@ -115,9 +115,9 @@ function Dashboard({ onJump }: { onJump: (tab: string) => void }) {
             </div>
           )}
           <h3 className="font-display font-bold text-[#F5D76E] mt-5 mb-2">Payments</h3>
-          {(stats.paymentStats || []).length === 0 ? <p className="text-sm text-[#a8a291]">No payment activity yet.</p> : (
+          {(stats.payment_stats || []).length === 0 ? <p className="text-sm text-[#a8a291]">No payment activity yet.</p> : (
             <div className="space-y-1.5">
-              {(stats.paymentStats || []).map((p: any) => (
+              {(stats.payment_stats || []).map((p: any) => (
                 <div key={p.method} className="flex items-center justify-between gap-3 text-sm">
                   <span className="text-[#e9e4d4]">{p.method}</span>
                   <span className="text-[#a8a291]">{p.orders} orders · {money(p.revenue_cents)}</span>
@@ -131,7 +131,7 @@ function Dashboard({ onJump }: { onJump: (tab: string) => void }) {
       <div className="glass rounded-2xl p-5 text-sm space-y-1.5">
         <h3 className="font-display font-bold text-[#F5D76E] mb-2">System status</h3>
         <div>AI: {stats.ai?.llmConfigured ? <span className="badge badge-neon">LLM configured ({stats.ai.provider})</span> : <span className="badge badge-muted">Rules engine (no LLM key)</span>}</div>
-        <div>Catalog source: <span className="badge badge-muted">{(stats.catalog as any)?.source || 'local'}</span>{(stats.catalog as any)?.supabase?.configured ? <span className="badge badge-neon ms-2">Supabase connected</span> : <span className="badge badge-muted ms-2">Supabase not configured</span>}</div>
+        <div>Catalog source: <span className="badge badge-muted">{(stats.catalog as any)?.catalog?.source || 'local'}</span>{(stats.catalog as any)?.catalog?.supabase?.configured ? <span className="badge badge-neon ms-2">Supabase connected</span> : <span className="badge badge-muted ms-2">Supabase not configured</span>}</div>
       </div>
     </div>
   );

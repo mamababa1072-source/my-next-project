@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { api, configFallback, getConfig, type Category, type Config, type Currency, type I18n, type Locale, type Product, type User } from './api';
+import { api, type Category, type Config, type Currency, type I18n, type Locale, type Product, type User } from './api';
+import { configFallback, getConfig } from './config';
 import { isRtl, translate } from './i18n';
 
 export interface CartItem {
