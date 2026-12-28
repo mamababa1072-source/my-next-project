@@ -50,6 +50,25 @@ app.use('/api', (req, res, next) => {
   next();
 });
 
+app.get('/sitemap.xml', async (_req, res) => {
+  try {
+    const { listCategories, listProducts } = await import('./catalog.js');
+    const base = 'https://x88vql69im.dev.onappjet.com';
+    const staticPaths = ['/', '/free-fire', '/social-media', '/recharge', '/android-technology', '/other-digital', '/offers', '/contact', '/track'];
+    const cats = listCategories();
+    const catPaths = cats.map((c) => `/category/${c.slug}`);
+    const products = listProducts({ limit: 500 }).items || [];
+    const prodPaths = products.map((p) => `/product/${p.slug}`);
+    const urls = [...staticPaths, ...catPaths, ...prodPaths]
+      .filter((v, i, a) => a.indexOf(v) === i)
+      .map((p) => `  <url><loc>${base}${p}</loc><changefreq>weekly</changefreq></url>`)
+      .join('\n');
+    res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
+  } catch {
+    res.status(500).type('text/plain').send('Sitemap unavailable');
+  }
+});
+
 app.use('/api', router);
 
 app.use('/api', (_req, res) => {
