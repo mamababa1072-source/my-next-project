@@ -51,9 +51,9 @@ GitHub Actions secrets:
 | `IOS_PROVISIONING_PROFILE_NAME` | Provisioning profile name |
 | `IOS_TEAM_ID` | Apple Developer Team ID |
 
-The iOS workflow always validates and builds an unsigned simulator project. It creates and uploads an
-App Store IPA only when all signing secrets are present. No Apple certificate or provisioning profile
-was available in this environment, so an IPA cannot be truthfully claimed as signed here.
+The iOS workflow validates and builds an unsigned simulator project. It creates and uploads an App
+Store IPA only when all signing secrets are present. Use Node 24 for the iOS workflow because the
+Capacitor CLI 9 toolchain requires it.
 
 ## GitHub Actions
 
