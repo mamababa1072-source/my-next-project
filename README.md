@@ -27,6 +27,17 @@ recharge & top-ups, Android & technology tools and other digital services.
 - WhatsApp floating button and product inquiry links (`+34 631 371 251`), SEO meta/OG tags,
   `/robots.txt`, `/sitemap.xml`.
 
+## Promotional film
+
+- **ELU_XEE STORE — 20s vertical promo:** [`/elu-xee-promo-4k.mp4`](public/elu-xee-promo-4k.mp4)
+  with poster [`/elu-xee-promo-poster.jpg`](public/elu-xee-promo-poster.jpg).
+- **Specs:** 20.0 s, 2160×3840 (9:16 4K vertical), 60 FPS, H.264 yuv420p (Level 5.2), AAC ambient audio.
+- **Timeline:** 0–4 s encrypted code terminal opening; 4–7 s ELU_XEE STORE identity reveal; 7–15 s
+  Android & Technology (Android Root, Magisk Modules, Bootloader Unlock, Kernel Tools, Android
+  Customization, Premium Digital Tools) and Free Fire Digital Services; 15–20 s logo, slogan
+  `YOUR DIGITAL WORLD. UNLOCKED.` and WhatsApp `+34 631 371 251`.
+- Served by the app at `/elu-xee-promo-4k.mp4`; Vite copies `public/` into `dist/` for Netlify too.
+
 ## Run locally
 
 ```bash
