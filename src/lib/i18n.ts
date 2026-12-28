@@ -73,6 +73,7 @@ const en: Dict = {
   newArrivals: 'New Arrivals', viewOffer: 'View offer', limitedTime: 'Limited time',
   signInRequired: 'Please sign in to continue.', signedOut: 'Signed out', welcome: 'Welcome, {name}',
   whatsappPrefill: 'Hello ELU_XEE STORE, I need help with:',
+  reviewSubmitted: 'Thank you! Your review has been submitted for moderation.', stock: 'Stock', whatsappDisplay: 'WhatsApp',
 };
 
 const ar: Dict = {
@@ -145,6 +146,7 @@ const ar: Dict = {
   newArrivals: 'وصل حديثاً', viewOffer: 'عرض العرض', limitedTime: 'لفترة محدودة',
   signInRequired: 'يرجى تسجيل الدخول للمتابعة.', signedOut: 'تم تسجيل الخروج', welcome: 'مرحباً، {name}',
   whatsappPrefill: 'مرحباً ELU_XEE STORE، أحتاج مساعدة بخصوص:',
+  reviewSubmitted: 'شكراً لك! تم إرسال تقييمك للمراجعة.', stock: 'المخزون', whatsappDisplay: 'واتساب',
 };
 
 const fr: Dict = {
@@ -217,6 +219,7 @@ const fr: Dict = {
   newArrivals: 'Nouveautés', viewOffer: 'Voir l’offre', limitedTime: 'Durée limitée',
   signInRequired: 'Veuillez vous connecter pour continuer.', signedOut: 'Déconnecté', welcome: 'Bienvenue, {name}',
   whatsappPrefill: 'Bonjour ELU_XEE STORE, j’ai besoin d’aide concernant :',
+  reviewSubmitted: 'Merci ! Votre avis a été envoyé pour validation.', stock: 'Stock', whatsappDisplay: 'WhatsApp',
 };
 
 const es: Dict = {
@@ -289,6 +292,7 @@ const es: Dict = {
   newArrivals: 'Novedades', viewOffer: 'Ver oferta', limitedTime: 'Tiempo limitado',
   signInRequired: 'Inicia sesión para continuar.', signedOut: 'Sesión cerrada', welcome: 'Bienvenido, {name}',
   whatsappPrefill: 'Hola ELU_XEE STORE, necesito ayuda con:',
+  reviewSubmitted: '¡Gracias! Tu reseña se ha enviado para revisión.', stock: 'Stock', whatsappDisplay: 'WhatsApp',
 };
 
 const DICTS: Record<Locale, Dict> = { en, ar, fr, es };
