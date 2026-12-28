@@ -428,6 +428,8 @@ export const starterCoupon = () => ({
   uses: 0,
   expires_at: null,
   active: true,
+  is_active: true,
   vip_only: false,
+  vip_level_id: null,
   created_at: now(),
 });
