@@ -21,6 +21,7 @@ set search_path = public, pg_temp
 as $$
 select jsonb_build_object(
   'version', 1,
+  '__revision', coalesce((select (value->>'value')::bigint from public.store_settings where key = '__revision'), 0),
   'createdAt', coalesce((select value->>'createdAt' from public.store_settings where key = '__meta'), to_char(now(), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')),
   'users', coalesce((
     select jsonb_agg(jsonb_build_object(
