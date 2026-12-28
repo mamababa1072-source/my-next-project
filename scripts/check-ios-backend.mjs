@@ -44,8 +44,9 @@ const preflight = await request('/api/home', {
 if (preflight.status < 200 || preflight.status >= 300) {
   throw new Error(`Capacitor CORS preflight returned HTTP ${preflight.status}.`);
 }
-if (preflight.headers.get('access-control-allow-origin') !== appOrigin) {
-  throw new Error('Capacitor CORS preflight did not allow capacitor://localhost.');
+const preflightAllowOrigin = preflight.headers.get('access-control-allow-origin');
+if (preflightAllowOrigin !== appOrigin) {
+  throw new Error(`CORS preflight for ${preflight.url} returned HTTP ${preflight.status} with Access-Control-Allow-Origin=${preflightAllowOrigin || '(missing)'}.`);
 }
 const allowedHeaders = (preflight.headers.get('access-control-allow-headers') || '')
   .toLowerCase().split(',').map((header) => header.trim());

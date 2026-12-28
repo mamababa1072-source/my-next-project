@@ -20,15 +20,16 @@ app.disable('x-powered-by');
 if (process.env.TRUST_PROXY !== 'false') app.set('trust proxy', 1);
 
 // Bearer-authenticated native apps connect to the same API origin as the website.
+const allowedOrigins = new Set([
+  'https://x88vql69im.dev.onappjet.com',
+  'capacitor://localhost',
+  'ionic://localhost',
+  'http://localhost',
+  'https://localhost',
+]);
 app.use((req, res, next) => {
   const origin = String(req.headers.origin || '');
-  const allowedOrigin = !origin
-    || origin === 'https://x88vql69im.dev.onappjet.com'
-    || origin.startsWith('capacitor://')
-    || origin.startsWith('ionic://')
-    || origin === 'http://localhost'
-    || origin.startsWith('http://localhost:')
-    || origin === 'https://localhost';
+  const allowedOrigin = !origin || allowedOrigins.has(origin) || /^http:\/\/localhost:\d+$/.test(origin);
   if (allowedOrigin && origin) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
