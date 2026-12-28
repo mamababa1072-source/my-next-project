@@ -27,10 +27,40 @@ jobs:
         run: |
           xcodebuild -list -project ios/App/App.xcodeproj
           xcodebuild -project ios/App/App.xcodeproj -scheme App -sdk iphonesimulator -configuration Debug -destination 'generic/platform=iOS Simulator' build CODE_SIGNING_ALLOWED=NO
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ELU-XEE-DerivedData" \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/ELU-XEE-DerivedData/Build/Products/Release-iphoneos/App.app"
+          IPA_DIR="$RUNNER_TEMP/ELU-XEE-unsigned-ipa"
+          IPA_PATH="$RUNNER_TEMP/ELU-XEE-STORE-IPA-UNSIGNED.ipa"
+          test -d "$APP_PATH"
+          test ! -e "$APP_PATH/embedded.mobileprovision"
+          test ! -e "$APP_PATH/_CodeSignature"
+          mkdir -p "$IPA_DIR/Payload"
+          ditto "$APP_PATH" "$IPA_DIR/Payload/App.app"
+          (cd "$IPA_DIR" && ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_PATH")
+          unzip -tq "$IPA_PATH"
       - uses: actions/upload-artifact@v4
         with:
           name: eluxee-ios-project
           path: ios/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ELU-XEE-STORE-IPA-UNSIGNED
+          path: ${{ runner.temp }}/ELU-XEE-STORE-IPA-UNSIGNED.ipa
           if-no-files-found: error
 
   signed-ipa:
