@@ -201,7 +201,7 @@ export default function Account() {
       {tab === 'coupons' && !loading && (
         <div className="space-y-3">
           {coupons.length === 0 ? <EmptyState title={t('noCoupons')} /> : coupons.map((c) => (
-            <div key={c.id} className="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+            <div key={c.id || c.code} className="glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <div className="font-display font-bold text-[#F5D76E] tracking-wider">{c.code}</div>
                 <div className="text-xs text-[#a8a291] mt-0.5">{c.type === 'percent' ? `${c.value}% ${t('discountOff')}` : `${money(c.value)} ${t('discountOff')}`}{c.min_subtotal_cents ? ` · ${t('minOrder')} ${money(c.min_subtotal_cents)}` : ''}{c.expires_at ? ` · ${t('expiresOn')} ${new Date(c.expires_at).toLocaleDateString()}` : ''}</div>
