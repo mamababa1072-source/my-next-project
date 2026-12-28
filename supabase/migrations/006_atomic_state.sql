@@ -262,16 +262,21 @@ begin
   -- categories (legacy_id preserves local IDs; live catalog UUID rows are kept)
   insert into public.categories (id, legacy_id, slug, name_i18n, description_i18n, image, is_active,
                                  accent, icon, sort, metadata, created_at, updated_at)
-  select coalesce(case when (x->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        then (x->>'id')::uuid end, gen_random_uuid()),
+  select coalesce(
+           (select c2.id from public.categories c2
+             where c2.legacy_id = x->>'id' or lower(c2.slug) = lower(coalesce(x->>'slug', ''))
+             order by (c2.legacy_id = x->>'id') desc, c2.created_at limit 1),
+           case when (x->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                then (x->>'id')::uuid end,
+           gen_random_uuid()),
          x->>'id', lower(coalesce(x->>'slug', '')), coalesce(x->'name_i18n', '{}'::jsonb),
          coalesce(x->'description_i18n', '{}'::jsonb), x->>'image', coalesce((x->>'is_active')::boolean, true),
          coalesce(x->>'accent', '#D4AF37'), coalesce(x->>'icon', 'sparkle'), coalesce((x->>'sort')::integer, 0),
          (coalesce(x, '{}'::jsonb) - array['id','supabase_id','slug','name_i18n','description_i18n','image','is_active','accent','icon','sort','metadata','created_at','updated_at']),
          coalesce((x->>'created_at')::timestamptz, now()), coalesce((x->>'updated_at')::timestamptz, now())
   from jsonb_array_elements(coalesce(p_state->'categories', '[]'::jsonb)) x
-  on conflict (legacy_id) do update set
-    slug = excluded.slug, name_i18n = excluded.name_i18n,
+  on conflict (id) do update set
+    legacy_id = excluded.legacy_id, slug = excluded.slug, name_i18n = excluded.name_i18n,
     description_i18n = excluded.description_i18n, image = excluded.image,
     is_active = excluded.is_active, accent = excluded.accent, icon = excluded.icon,
     sort = excluded.sort, metadata = excluded.metadata, updated_at = excluded.updated_at;
@@ -282,9 +287,17 @@ begin
                                delivery_method, digital_storage_path, delivery_instructions_i18n,
                                is_featured, is_best_seller, is_exclusive_offer, is_active, source,
                                metadata, created_at, updated_at)
-  select coalesce(case when (x->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
-                        then (x->>'id')::uuid end, gen_random_uuid()),
-         x->>'id', (select id from public.categories where slug = x->>'category_slug' limit 1),
+  select coalesce(
+           (select p2.id from public.products p2
+             where p2.legacy_id = x->>'id'
+                or lower(p2.slug) = lower(coalesce(x->>'slug', ''))
+                or p2.sku = coalesce(nullif(x->>'sku', ''), x->>'slug')
+             order by (p2.legacy_id = x->>'id') desc,
+                      (lower(p2.slug) = lower(coalesce(x->>'slug', ''))) desc, p2.created_at limit 1),
+           case when (x->>'id') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+                then (x->>'id')::uuid end,
+           gen_random_uuid()),
+         x->>'id', (select id from public.categories where lower(slug) = lower(coalesce(x->>'category_slug', '')) limit 1),
          x->>'category_slug', coalesce(nullif(x->>'sku', ''), x->>'slug'), lower(coalesce(x->>'slug', '')),
          coalesce(x->'name_i18n', '{}'::jsonb), coalesce(x->'description_i18n', '{}'::jsonb),
          coalesce(x->'images', '[]'::jsonb), coalesce((x->>'price_cents')::integer, 0),
@@ -300,8 +313,8 @@ begin
            'is_featured','is_best_seller','is_exclusive_offer','is_active','source','metadata','created_at','updated_at']),
          coalesce((x->>'created_at')::timestamptz, now()), coalesce((x->>'updated_at')::timestamptz, now())
   from jsonb_array_elements(coalesce(p_state->'products', '[]'::jsonb)) x
-  on conflict (legacy_id) do update set
-    category_id = excluded.category_id, category_slug = excluded.category_slug,
+  on conflict (id) do update set
+    legacy_id = excluded.legacy_id, category_id = excluded.category_id, category_slug = excluded.category_slug,
     sku = excluded.sku, slug = excluded.slug, name_i18n = excluded.name_i18n,
     description_i18n = excluded.description_i18n, images = excluded.images,
     price_cents = excluded.price_cents, compare_at_cents = excluded.compare_at_cents,

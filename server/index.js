@@ -9,6 +9,7 @@ import { ensureBootstrapAdmin } from './auth.js';
 import { HttpError } from './util.js';
 import { refreshExchangeRates } from './payments.js';
 import { db } from './db.js';
+import { dbStatus } from './db.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
@@ -52,6 +53,7 @@ app.use('/api', (req, res, next) => {
 
 app.get('/sitemap.xml', async (_req, res) => {
   try {
+    await ensureReady();
     const { listCategories, listProducts } = await import('./catalog.js');
     const base = 'https://x88vql69im.dev.onappjet.com';
     const staticPaths = ['/', '/free-fire', '/social-media', '/recharge', '/android-technology', '/other-digital', '/offers', '/contact', '/track'];
@@ -66,6 +68,17 @@ app.get('/sitemap.xml', async (_req, res) => {
     res.type('application/xml').send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
   } catch {
     res.status(500).type('text/plain').send('Sitemap unavailable');
+  }
+});
+
+// Wait for database/catalog bootstrap on every API request. This is required for serverless
+// invocations (Netlify) where an async bootstrap at module load can still be in flight.
+app.use('/api', async (_req, _res, next) => {
+  try {
+    await ensureReady();
+    next();
+  } catch (err) {
+    next(err);
   }
 });
 
@@ -115,17 +128,31 @@ if (fs.existsSync(dist)) {
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
-async function bootstrap() {
-  await initStore();
-  await ensureBootstrapAdmin();
-  const settings = db().settings;
-  if (settings?.currencies?.autoUpdate) {
-    refreshExchangeRates().then((r) => {
-      if (r.ok) console.log('[rates] refreshed:', r.rates);
-      else console.warn('[rates]', r.error);
-    }).catch(() => {});
-    setInterval(() => { refreshExchangeRates().catch(() => {}); }, 6 * 3600_000).unref();
+let readyPromise = null;
+
+export function ensureReady() {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      await initStore();
+      await ensureBootstrapAdmin();
+      const settings = db().settings;
+      if (settings?.currencies?.autoUpdate) {
+        refreshExchangeRates().then((r) => {
+          if (r.ok) console.log('[rates] refreshed:', r.rates);
+          else console.warn('[rates]', r.error);
+        }).catch(() => {});
+        setInterval(() => { refreshExchangeRates().catch(() => {}); }, 6 * 3600_000).unref();
+      }
+      const st = dbStatus();
+      console.log(`[db] provider=${st.provider} revision=${st.revision}`);
+    })();
   }
+  return readyPromise;
+}
+
+async function bootstrap() {
+  await ensureReady();
+  if (process.env.NETLIFY === 'true') return;
   app.listen(PORT, HOST, () => {
     console.log(`ELU_XEE STORE listening on http://${HOST}:${PORT}`);
   });

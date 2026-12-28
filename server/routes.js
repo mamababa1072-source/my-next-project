@@ -305,7 +305,22 @@ router.get('/me/notifications', requireAuth, wrap(async (req, res) => {
 }));
 
 router.post('/me/notifications/read', requireAuth, wrap(async (req, res) => {
-  res.json(markNotificationsRead(req.user.id, req.body?.id));
+  const result = await mutate((store) => {
+    let changed = 0;
+    const id = req.body?.id;
+    for (const n of store.notifications) {
+      if (n.user_id === req.user.id && (!id || n.id === id) && !n.read) {
+        n.read = true;
+        n.read_at = now();
+        changed += 1;
+      }
+    }
+    return {
+      changed,
+      unread: store.notifications.filter((n) => n.user_id === req.user.id && !n.read).length,
+    };
+  });
+  res.json(result);
 }));
 
 router.get('/me/coupons', requireAuth, wrap(async (req, res) => {
