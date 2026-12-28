@@ -1,15 +1,18 @@
 name: Build Android APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - appjet
+    branches: [appjet, main]
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      VITE_API_BASE_URL: https://x88vql69im.dev.onappjet.com
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,7 +20,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -25,8 +29,17 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 37
+        run: sdkmanager --install "platforms;android-37" "build-tools;37.0.0" "platform-tools"
+
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --include=dev
+
+      - name: Verify Capacitor Android toolchain
+        run: npm ls @capacitor/cli @capacitor/android
 
       - name: Build web app
         run: npm run build
@@ -34,12 +47,13 @@ jobs:
       - name: Sync Capacitor Android
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Build Debug APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: chmod +x gradlew && ./gradlew --no-daemon assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ELU-XEE-STORE-APK
           path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

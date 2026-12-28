@@ -1,4 +1,20 @@
 // Typed API client for the ELU_XEE STORE backend.
+import { Capacitor } from '@capacitor/core';
+import { Preferences } from '@capacitor/preferences';
+
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const SESSION_STORAGE_KEY = 'elu_native_session';
+
+async function nativeSessionToken(): Promise<string | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  const result = await Preferences.get({ key: SESSION_STORAGE_KEY });
+  return result.value || null;
+}
+
+export async function clearNativeSession() {
+  if (Capacitor.isNativePlatform()) await Preferences.remove({ key: SESSION_STORAGE_KEY });
+}
+
 export type Locale = 'en' | 'ar' | 'fr' | 'es';
 export type Currency = 'EUR' | 'MAD' | 'USD';
 export type I18n = Record<Locale, string>;
@@ -113,10 +129,16 @@ export class ApiError extends Error {
 }
 
 export async function api<T = unknown>(path: string, opts: { method?: string; body?: unknown; signal?: AbortSignal } = {}): Promise<T> {
-  const res = await fetch(`/api${path}`, {
+  const native = Capacitor.isNativePlatform();
+  const token = await nativeSessionToken();
+  const res = await fetch(`${API_BASE_URL}/api${path}`, {
     method: opts.method || 'GET',
     credentials: 'include',
-    headers: opts.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+    headers: {
+      ...(opts.body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(native ? { 'X-ELU-Mobile': '1' } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
     body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     signal: opts.signal,
   });
@@ -124,6 +146,10 @@ export async function api<T = unknown>(path: string, opts: { method?: string; bo
   let data: any = {};
   if (text) { try { data = JSON.parse(text); } catch { data = { error: text }; } }
   if (!res.ok) throw new ApiError(data?.error || `Request failed (${res.status})`, data?.code || 'error', res.status);
+  if (native && typeof data?.session_token === 'string') {
+    await Preferences.set({ key: SESSION_STORAGE_KEY, value: data.session_token });
+  }
+  if (native && path === '/auth/logout') await clearNativeSession();
   return data as T;
 }
 

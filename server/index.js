@@ -19,6 +19,27 @@ const app = express();
 app.disable('x-powered-by');
 if (process.env.TRUST_PROXY !== 'false') app.set('trust proxy', 1);
 
+// Bearer-authenticated native apps connect to the same API origin as the website.
+app.use((req, res, next) => {
+  const origin = String(req.headers.origin || '');
+  const allowedOrigin = !origin
+    || origin === 'https://x88vql69im.dev.onappjet.com'
+    || origin.startsWith('capacitor://')
+    || origin.startsWith('ionic://')
+    || origin === 'http://localhost'
+    || origin.startsWith('http://localhost:')
+    || origin === 'https://localhost';
+  if (allowedOrigin && origin) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
+  res.setHeader('Access-Control-Allow-Credentials', 'true');
+  res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, X-ELU-Mobile');
+  res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
+
 // Security headers
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');

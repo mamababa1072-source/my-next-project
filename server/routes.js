@@ -230,7 +230,10 @@ router.post('/auth/register', wrap(async (req, res) => {
     session = createSession(user.id);
   });
   setSessionCookie(res, session.token, session.expiresAt);
-  res.status(201).json({ user: publicUser(user) });
+  res.status(201).json({
+    user: publicUser(user),
+    ...(req.headers['x-elu-mobile'] === '1' ? { session_token: session.token } : {}),
+  });
 }));
 
 router.post('/auth/login', wrap(async (req, res) => {
@@ -248,11 +251,18 @@ router.post('/auth/login', wrap(async (req, res) => {
     target.last_login_at = now();
   });
   setSessionCookie(res, session.token, session.expiresAt);
-  res.json({ user: publicUser(user) });
+  res.json({
+    user: publicUser(user),
+    ...(req.headers['x-elu-mobile'] === '1' ? { session_token: session.token } : {}),
+  });
 }));
 
 router.post('/auth/logout', wrap(async (req, res) => {
-  const token = parseCookiesSafe(req)[process.env.SESSION_COOKIE_NAME || 'elu_session'];
+  const authorization = String(req.headers.authorization || '');
+  const bearerToken = authorization.toLowerCase().startsWith('bearer ')
+    ? authorization.slice(7).trim()
+    : '';
+  const token = bearerToken || parseCookiesSafe(req)[process.env.SESSION_COOKIE_NAME || 'elu_session'];
   await mutate(() => destroySession(token));
   clearSessionCookie(res);
   res.json({ ok: true });

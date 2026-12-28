@@ -10,12 +10,26 @@
     "build": "vite build",
     "start": "node server/index.js",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/"
+    "test": "node --test tests/",
+    "cap:add:android": "npx cap add android",
+    "cap:add:ios": "npx cap add ios",
+    "cap:sync": "npm run build && npx cap sync",
+    "android:debug": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "android:release": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease",
+    "ios": "npm run build && npx cap sync ios"
   },
   "engines": {
     "node": ">=20.19"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/browser": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/network": "^9.0.3",
+    "@capacitor/preferences": "^9.0.3",
+    "@capacitor/push-notifications": "^9.0.3",
+    "@capacitor/splash-screen": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4",
     "express": "^5.3.0",
     "framer-motion": "^15.0.3",
     "react": "^19.3.1",
@@ -24,6 +38,9 @@
     "serverless-http": "^3.2.0"
   },
   "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",

@@ -83,3 +83,18 @@ without payment verification (manual admin verification or verified Stripe webho
 - Security headers and CSP in `server/index.js`; per-IP rate limiting on auth/order endpoints.
 - Input validation and admin-only destructive controls; passwords hashed server-side.
 - Supabase service-role key is used only server-side; public catalog reads respect RLS.
+
+## Native mobile apps
+
+The Android and iOS apps are Capacitor shells around this existing React/Vite storefront. They connect to
+the existing Express API and Supabase project; they do not use a separate store or database.
+
+```bash
+npm run android:debug
+npm run android:release
+npm run ios
+```
+
+Native builds use `VITE_API_BASE_URL=https://x88vql69im.dev.onappjet.com` when run in CI. The API
+supports bearer sessions for native clients, while the website continues to use HttpOnly cookies.
+See [`docs/mobile-build.md`](docs/mobile-build.md) for signing secrets and release instructions.

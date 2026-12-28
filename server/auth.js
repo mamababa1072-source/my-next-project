@@ -81,7 +81,11 @@ export function parseCookies(req) {
 /** Express middleware: attaches req.user (or null) from the session cookie. */
 export function attachUser(req, _res, next) {
   req.user = null;
-  const token = parseCookies(req)[SESSION_COOKIE];
+  const authorization = String(req.headers.authorization || '');
+  const bearerToken = authorization.toLowerCase().startsWith('bearer ')
+    ? authorization.slice(7).trim()
+    : '';
+  const token = bearerToken || parseCookies(req)[SESSION_COOKIE];
   if (!token) return next();
   const session = db().sessions[hashToken(token)];
   if (!session) return next();
