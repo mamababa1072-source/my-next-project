@@ -22,10 +22,11 @@ export function ErrorBox({ message, onRetry }: { message: string; onRetry?: () =
   );
 }
 
-export function Stars({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'md' }) {
-  const full = Math.round(rating);
+export function Stars({ rating, size = 'sm' }: { rating: number | null | undefined; size?: 'sm' | 'md' }) {
+  const safe = typeof rating === 'number' && Number.isFinite(rating) ? rating : 0;
+  const full = Math.round(safe);
   return (
-    <span className={`inline-flex ${size === 'sm' ? 'text-xs' : 'text-base'} gap-0.5`} aria-label={`${rating.toFixed(1)} / 5`}>
+    <span className={`inline-flex ${size === 'sm' ? 'text-xs' : 'text-base'} gap-0.5`} aria-label={`${safe.toFixed(1)} / 5`}>
       {[1, 2, 3, 4, 5].map((n) => (
         <span key={n} className={n <= full ? 'text-[#F5D76E]' : 'text-white/15'}>★</span>
       ))}
@@ -113,7 +114,7 @@ export function ProductCard({ product, accent = '#D4AF37' }: { product: Product;
         <Link to={`/product/${product.slug}`} className="font-semibold text-[15px] leading-snug text-white hover:text-[#F5D76E] transition-colors line-clamp-2">{name}</Link>
         <p className="text-xs text-[#a8a291] line-clamp-2 leading-relaxed">{desc}</p>
         <div className="flex items-center justify-between gap-2 text-xs text-[#a8a291]">
-          <span className="inline-flex items-center gap-1"><Stars rating={product.rating} /> <span className="opacity-70">({product.review_count})</span></span>
+          <span className="inline-flex items-center gap-1"><Stars rating={product.rating} /> <span className="opacity-70">({product.review_count ?? 0})</span></span>
           <span className={product.delivery_method === 'automatic' ? 'neon-text' : 'gold-text'}>
             {product.delivery_method === 'automatic' ? `⚡ ${t('instantDelivery')}` : `◈ ${t('manualDelivery')}`}
           </span>

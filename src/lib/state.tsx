@@ -116,8 +116,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const rates = config?.currencies.rates || { EUR: 1, MAD: 10.8, USD: 1.08 };
 
-  const money = useCallback((cents: number, fromCurrency: string = 'EUR') => {
-    const baseEur = fromCurrency === 'EUR' ? cents / 100 : cents / 100;
+  const money = useCallback((cents: number | null | undefined, fromCurrency: string = 'EUR') => {
+    const safeCents = typeof cents === 'number' && Number.isFinite(cents) ? cents : 0;
+    const baseEur = safeCents / 100;
     const rate = rates[currency] ?? 1;
     const amount = baseEur * (fromCurrency === 'EUR' ? rate : rate / (rates[fromCurrency as Currency] ?? 1));
     try {
