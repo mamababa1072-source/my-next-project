@@ -27,6 +27,5 @@ create table if not exists public.sessions (
 create index if not exists sessions_user_idx on public.sessions (user_id);
 create index if not exists sessions_expires_idx on public.sessions (expires_at);
 
-alter table public.migration_runs
-  insert into public.migration_runs (id, note) values ('002_identity', 'users and sessions created')
-  on conflict (id) do nothing;
+insert into public.migration_runs (id, note) values ('002_identity', 'users and sessions created')
+on conflict (id) do nothing;

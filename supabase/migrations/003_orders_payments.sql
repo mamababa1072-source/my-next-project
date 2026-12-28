@@ -142,6 +142,5 @@ create index if not exists transactions_order_idx on public.transactions (order_
 create index if not exists transactions_status_idx on public.transactions (status);
 create index if not exists transactions_created_idx on public.transactions (created_at desc);
 
-alter table public.migration_runs
-  insert into public.migration_runs (id, note) values ('003_orders_payments', 'orders, payments and delivery created')
-  on conflict (id) do nothing;
+insert into public.migration_runs (id, note) values ('003_orders_payments', 'orders, payments and delivery created')
+on conflict (id) do nothing;

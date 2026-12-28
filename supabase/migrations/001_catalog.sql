@@ -61,10 +61,6 @@ create index if not exists products_featured_idx on public.products (is_featured
 create index if not exists products_bestseller_idx on public.products (is_best_seller) where is_best_seller = true;
 create index if not exists products_offer_idx on public.products (is_exclusive_offer) where is_exclusive_offer = true;
 
-update public.categories c
-set slug = coalesce(nullif(c.slug, ''), c.legacy_id)
-where c.slug is null;
-
 -- Private digital stock codes. NEVER readable by anon/authenticated roles and never returned in public product payloads.
 create table if not exists public.product_delivery_codes (
   id uuid primary key default gen_random_uuid(),
@@ -83,6 +79,5 @@ create index if not exists product_delivery_codes_order_idx
   on public.product_delivery_codes (claimed_order_id)
   where claimed_order_id is not null;
 
-alter table public.migration_runs
-  insert into public.migration_runs (id, note) values ('001_catalog', 'catalog extended')
-  on conflict (id) do nothing;
+insert into public.migration_runs (id, note) values ('001_catalog', 'catalog extended')
+on conflict (id) do nothing;

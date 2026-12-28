@@ -60,6 +60,5 @@ create table if not exists public.ai_audit_logs (
 
 create index if not exists ai_audit_logs_created_idx on public.ai_audit_logs (created_at desc);
 
-alter table public.migration_runs
-  insert into public.migration_runs (id, note) values ('004_support_tables', 'support tables created')
-  on conflict (id) do nothing;
+insert into public.migration_runs (id, note) values ('004_support_tables', 'support tables created')
+on conflict (id) do nothing;

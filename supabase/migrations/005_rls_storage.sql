@@ -74,6 +74,5 @@ create policy "no public digital delivery"
   to anon, authenticated
   using (false);
 
-alter table public.migration_runs
-  insert into public.migration_runs (id, note) values ('005_rls_storage', 'RLS and storage policies applied')
-  on conflict (id) do nothing;
+insert into public.migration_runs (id, note) values ('005_rls_storage', 'RLS and storage policies applied')
+on conflict (id) do nothing;
