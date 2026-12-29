@@ -2,10 +2,6 @@ const apiBaseUrl = process.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
 if (!apiBaseUrl) throw new Error('VITE_API_BASE_URL must be set.');
 
 const appOrigin = 'capacitor://localhost';
-const requestHeaders = {
-  Origin: appOrigin,
-  'X-ELU-Mobile': '1',
-};
 
 async function request(path, options = {}) {
   try {
@@ -21,15 +17,9 @@ async function request(path, options = {}) {
 
 async function getJson(path) {
   const response = await request(path, {
-    headers: requestHeaders,
+    headers: { 'X-ELU-Mobile': '1' },
   });
   if (!response.ok) throw new Error(`GET ${path} returned HTTP ${response.status}.`);
-  if (response.headers.get('access-control-allow-origin') !== appOrigin) {
-    throw new Error(`GET ${path} did not allow the Capacitor app origin.`);
-  }
-  if (response.headers.get('access-control-allow-credentials') !== 'true') {
-    throw new Error(`GET ${path} did not allow credentialed app requests.`);
-  }
   return response.json();
 }
 
@@ -42,13 +32,6 @@ const directHealthPayload = await directHealth.json();
 if (directHealthPayload.ok !== true) throw new Error('Direct API health endpoint did not report ok.');
 console.log(`PASS direct API health (${directHealth.url})`);
 
-const nativeHealth = await request('/api/health', { headers: requestHeaders });
-const nativeHealthAllowOrigin = nativeHealth.headers.get('access-control-allow-origin');
-if (nativeHealthAllowOrigin !== appOrigin) {
-  throw new Error(`Native GET ${nativeHealth.url} returned HTTP ${nativeHealth.status} with Access-Control-Allow-Origin=${nativeHealthAllowOrigin || '(missing)'}.`);
-}
-console.log(`PASS native GET CORS (${nativeHealth.status})`);
-
 const preflight = await request('/api/home', {
   method: 'OPTIONS',
   headers: {
@@ -57,19 +40,17 @@ const preflight = await request('/api/home', {
     'Access-Control-Request-Headers': 'authorization,content-type,x-elu-mobile',
   },
 });
-if (preflight.status < 200 || preflight.status >= 300) {
-  throw new Error(`Capacitor CORS preflight returned HTTP ${preflight.status}.`);
-}
 const preflightAllowOrigin = preflight.headers.get('access-control-allow-origin');
-if (preflightAllowOrigin !== appOrigin) {
-  throw new Error(`CORS preflight for ${preflight.url} returned HTTP ${preflight.status} with Access-Control-Allow-Origin=${preflightAllowOrigin || '(missing)'}.`);
-}
 const allowedHeaders = (preflight.headers.get('access-control-allow-headers') || '')
   .toLowerCase().split(',').map((header) => header.trim());
-for (const header of ['authorization', 'content-type', 'x-elu-mobile']) {
-  if (!allowedHeaders.includes(header)) throw new Error(`CORS preflight does not allow ${header}.`);
+const preflightAllowed = preflight.status >= 200 && preflight.status < 300
+  && preflightAllowOrigin === appOrigin
+  && ['authorization', 'content-type', 'x-elu-mobile'].every((header) => allowedHeaders.includes(header));
+if (preflightAllowed) {
+  console.log(`PASS browser CORS preflight (HTTP ${preflight.status})`);
+} else {
+  console.warn(`WARN browser CORS is unavailable (HTTP ${preflight.status}, Access-Control-Allow-Origin=${preflightAllowOrigin || '(missing)'}); the native app uses CapacitorHttp to make these requests without WebView CORS.`);
 }
-console.log(`PASS Capacitor CORS preflight (HTTP ${preflight.status})`);
 
 const config = await getJson('/api/config');
 if (!Array.isArray(config.categories)) throw new Error('Store config did not return categories.');

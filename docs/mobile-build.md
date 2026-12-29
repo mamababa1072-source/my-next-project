@@ -67,6 +67,8 @@ uploads the correctly structured IPA as `ELU-XEE-STORE-IPA`; it performs no app 
 - Deep link scheme: `com.eluxee.store://`
 - HTTPS domain deep link: `https://x88vql69im.dev.onappjet.com`
 - API base for native builds: `https://x88vql69im.dev.onappjet.com`
+- Native `fetch` and `XMLHttpRequest` use CapacitorHttp on iOS and Android, so API requests use
+  native networking and are not blocked by WebView CORS preflight behavior.
 
 Push notification provisioning also requires platform credentials:
 
