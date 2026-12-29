@@ -33,6 +33,15 @@ async function getJson(path) {
   return response.json();
 }
 
+const directHealth = await request('/api/health');
+if (!directHealth.ok) throw new Error(`Direct API health check returned HTTP ${directHealth.status} at ${directHealth.url}.`);
+if (!directHealth.headers.get('content-type')?.includes('application/json')) {
+  throw new Error(`Direct API health check did not reach the JSON API (HTTP ${directHealth.status}, ${directHealth.headers.get('content-type') || 'no content type'} at ${directHealth.url}).`);
+}
+const directHealthPayload = await directHealth.json();
+if (directHealthPayload.ok !== true) throw new Error('Direct API health endpoint did not report ok.');
+console.log(`PASS direct API health (${directHealth.url})`);
+
 const preflight = await request('/api/home', {
   method: 'OPTIONS',
   headers: {
@@ -54,10 +63,6 @@ for (const header of ['authorization', 'content-type', 'x-elu-mobile']) {
   if (!allowedHeaders.includes(header)) throw new Error(`CORS preflight does not allow ${header}.`);
 }
 console.log(`PASS Capacitor CORS preflight (HTTP ${preflight.status})`);
-
-const health = await getJson('/api/health');
-if (health.ok !== true) throw new Error('Backend health endpoint did not report ok.');
-console.log('PASS production API health');
 
 const config = await getJson('/api/config');
 if (!Array.isArray(config.categories)) throw new Error('Store config did not return categories.');
