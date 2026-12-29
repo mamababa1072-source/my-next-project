@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">ELU_XEE STORE</string>
+    <string name="title_activity_main">ELU_XEE STORE</string>
+    <string name="package_name">com.eluxee.store</string>
+    <string name="custom_url_scheme">com.eluxee.store</string>
+</resources>

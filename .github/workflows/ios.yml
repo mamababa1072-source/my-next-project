@@ -1,0 +1,103 @@
+name: ELU_XEE STORE iOS (unsigned only)
+
+on:
+  push:
+    branches: [appjet]
+  workflow_dispatch:
+
+jobs:
+  verify-production-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      VITE_API_BASE_URL: https://x88vql69im.dev.onappjet.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: appjet
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify production API and Capacitor CORS
+        run: node scripts/check-ios-backend.mjs
+
+  build-project:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      VITE_API_BASE_URL: https://x88vql69im.dev.onappjet.com
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: appjet
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check Xcode toolchain
+        run: |
+          xcode-select -p
+          xcodebuild -version
+      - run: npm ci
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npx cap sync ios
+      - name: Discover Xcode project and scheme
+        run: |
+          xcodebuild -list -json -project ios/App/App.xcodeproj | tee "$RUNNER_TEMP/xcode-list.json"
+          SCHEME="$(python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])' < "$RUNNER_TEMP/xcode-list.json")"
+          test -n "$SCHEME"
+          echo "XCODE_SCHEME=$SCHEME" >> "$GITHUB_ENV"
+          echo "Using Xcode scheme: $SCHEME"
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme "$XCODE_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/ELU-XEE-DerivedData" \
+            build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="$RUNNER_TEMP/ELU-XEE-DerivedData/Build/Products/Release-iphoneos/App.app"
+          IPA_DIR="$RUNNER_TEMP/ELU-XEE-unsigned-ipa"
+          IPA_PATH="$RUNNER_TEMP/ELU-XEE-STORE.ipa"
+          test -d "$APP_PATH"
+          APP_INFO="$APP_PATH/Info.plist"
+          APP_EXECUTABLE="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP_INFO")"
+          APP_BUNDLE_ID="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP_INFO")"
+          test "$APP_BUNDLE_ID" = "com.eluxee.store"
+          test -x "$APP_PATH/$APP_EXECUTABLE"
+          test -s "$APP_PATH/Assets.car"
+          if find "$APP_PATH" \( -name _CodeSignature -o -name embedded.mobileprovision \) -print -quit | grep -q .; then
+            echo "Unexpected signature or provisioning profile in unsigned app bundle." >&2
+            exit 1
+          fi
+          mkdir -p "$IPA_DIR/Payload"
+          ditto "$APP_PATH" "$IPA_DIR/Payload/App.app"
+          (cd "$IPA_DIR" && ditto -c -k --sequesterRsrc --keepParent Payload "$IPA_PATH")
+          unzip -tq "$IPA_PATH"
+          unzip -Z1 "$IPA_PATH" | grep -Fxq 'Payload/App.app/Info.plist'
+          unzip -Z1 "$IPA_PATH" | grep -Fxq 'Payload/App.app/Assets.car'
+          unzip -Z1 "$IPA_PATH" | grep -Fxq "Payload/App.app/$APP_EXECUTABLE"
+          echo "Verified unsigned IPA for $APP_BUNDLE_ID: $IPA_PATH"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eluxee-ios-project
+          path: ios/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ELU-XEE-STORE-IPA
+          path: ${{ runner.temp }}/ELU-XEE-STORE.ipa
+          if-no-files-found: error
