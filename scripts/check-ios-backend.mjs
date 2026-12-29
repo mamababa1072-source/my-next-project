@@ -42,6 +42,13 @@ const directHealthPayload = await directHealth.json();
 if (directHealthPayload.ok !== true) throw new Error('Direct API health endpoint did not report ok.');
 console.log(`PASS direct API health (${directHealth.url})`);
 
+const nativeHealth = await request('/api/health', { headers: requestHeaders });
+const nativeHealthAllowOrigin = nativeHealth.headers.get('access-control-allow-origin');
+if (nativeHealthAllowOrigin !== appOrigin) {
+  throw new Error(`Native GET ${nativeHealth.url} returned HTTP ${nativeHealth.status} with Access-Control-Allow-Origin=${nativeHealthAllowOrigin || '(missing)'}.`);
+}
+console.log(`PASS native GET CORS (${nativeHealth.status})`);
+
 const preflight = await request('/api/home', {
   method: 'OPTIONS',
   headers: {
